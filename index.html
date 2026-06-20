@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PosterMaster | Imprimir Posters Gigantes en Varias Hojas A4 Gratis</title>
+    <meta name="description" content="Crea posters gigantes con tu impresora casera. Divide cualquier imagen en varias hojas A4 o Carta. ¡Gratis, rápido y privado!">
+    
+    <!-- Frameworks & Fonts -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    
+    <!-- PAYPAL SDK INTEGRADO CON EL CLIENT ID DE RICARDO MEYERS -->
+    <script src="https://www.paypal.com/sdk/js?client-id=ATvv7v2D3Q1qsWwErGAMh1IljxXie43JkZXzSZGwaWOh_CDRw3iuZyV0Uoi3tl19EEawmalt-tyfe308&currency=USD"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; scroll-behavior: smooth; }
+        .glass { background: rgba(255, 255, 255, 0.8); backdrop-filter: blur(12px); }
+        .dropzone.dragover { border-color: #2563eb; background: #f0f7ff; transform: scale(1.01); }
+        .grid-line { border: 0.5px dashed rgba(255, 255, 255, 0.4); box-shadow: 0 0 2px rgba(0,0,0,0.3); }
+    </style>
+</head>
+<body class="bg-[#f8fafc] text-[#0f172a]">
+
+    <!-- Navegación -->
+    <nav class="glass sticky top-0 z-40 border-b border-slate-200 px-6 py-4">
+        <div class="max-w-7xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-2">
+                <div class="bg-blue-600 text-white w-10 h-10 rounded-xl flex items-center justify-center font-extrabold shadow-lg shadow-blue-200">P</div>
+                <span class="text-xl font-extrabold tracking-tight">PosterMaster<span class="text-blue-600">.pro</span></span>
+            </div>
+            <div class="hidden md:flex items-center gap-6 font-semibold text-sm">
+                <a href="#how-to" class="hover:text-blue-600 transition">Guía de Uso</a>
+                <a href="#faq" class="hover:text-blue-600 transition">Preguntas</a>
+                <button onclick="openProModal()" id="proBadge" class="bg-amber-100 text-amber-700 px-4 py-2 rounded-full flex items-center gap-2 hover:bg-amber-200 transition">
+                    ✨ <span id="proStatusText">Hazte PRO</span>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Editor Principal -->
+    <main class="max-w-7xl mx-auto p-6 md:p-12 grid grid-cols-1 lg:grid-cols-12 gap-12">
+        
+        <aside class="lg:col-span-4 space-y-8">
+            <div class="bg-white p-8 rounded-[2rem] shadow-xl shadow-slate-200/50 border border-slate-100">
+                <h2 class="text-2xl font-extrabold mb-6 flex items-center gap-3">Configuración</h2>
+                
+                <div class="space-y-6">
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-2"><span>ANCHO</span> <span id="colsVal" class="text-blue-600">3 Hojas</span></div>
+                        <input type="range" id="cols" min="1" max="10" value="3" class="w-full h-2 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                    </div>
+                    <div>
+                        <div class="flex justify-between text-xs font-bold mb-2"><span>ALTO</span> <span id="rowsVal" class="text-blue-600">3 Hojas</span></div>
+                        <input type="range" id="rows" min="1" max="10" value="3" class="w-full h-2 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <select id="format" class="w-full bg-slate-50 border-none rounded-xl p-3 text-sm font-semibold outline-none ring-1 ring-slate-200">
+                            <option value="a4">A4 (Estándar)</option>
+                            <option value="letter">Carta</option>
+                        </select>
+                        <select id="orient" class="w-full bg-slate-50 border-none rounded-xl p-3 text-sm font-semibold outline-none ring-1 ring-slate-200">
+                            <option value="p">Vertical</option>
+                            <option value="l">Horizontal</option>
+                        </select>
+                    </div>
+
+                    <button id="downloadBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold py-4 px-6 rounded-2xl shadow-lg transition-all transform hover:-translate-y-1 flex justify-center items-center gap-3">
+                        Descargar PDF
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <section class="lg:col-span-8">
+            <div id="dropzone" class="dropzone relative bg-white rounded-[2.5rem] border-4 border-dashed border-slate-100 min-h-[550px] flex flex-col items-center justify-center p-8 transition-all overflow-hidden shadow-sm">
+                
+                <div id="uploadPrompt" class="text-center">
+                    <p class="text-2xl font-extrabold mb-2">Sube tu imagen</p>
+                    <input type="file" id="imgInput" class="hidden" accept="image/*">
+                    <button onclick="document.getElementById('imgInput').click()" class="bg-slate-900 text-white px-8 py-3 rounded-2xl font-bold mt-4">Elegir Archivo</button>
+                </div>
+
+                <div id="previewWrapper" class="hidden relative max-w-full">
+                    <img id="previewImg" class="max-h-[600px] rounded-xl shadow-2xl">
+                    <div id="gridOverlay" class="absolute top-0 left-0 w-full h-full grid"></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Modal Pro -->
+    <div id="proModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-md">
+        <div class="bg-white rounded-[2.5rem] max-w-md w-full p-10 text-center shadow-2xl">
+            <h3 class="text-3xl font-extrabold mb-4 italic">Pásate a PRO</h3>
+            <p class="text-slate-500 mb-8">Quita la marca de agua y obtén máxima resolución por un solo pago.</p>
+            <div class="text-4xl font-black mb-8 italic text-blue-600">$2.99 USD</div>
+            
+            <!-- CONTENEDOR DE PAYPAL -->
+            <div id="paypal-btn-container" class="mb-4"></div>
+            
+            <button onclick="closeProModal()" class="text-slate-400 font-bold text-sm hover:text-slate-600 transition">Seguir con la versión gratis</button>
+        </div>
+    </div>
+
+    <script>
+        const { jsPDF } = window.jspdf;
+        let isPro = localStorage.getItem('pm_pro') === 'true';
+        let currentImg = null;
+
+        // Actualizar visualización
+        function updateUI() {
+            const c = document.getElementById('cols').value;
+            const r = document.getElementById('rows').value;
+            document.getElementById('colsVal').innerText = `${c} ${c > 1 ? 'Hojas' : 'Hoja'}`;
+            document.getElementById('rowsVal').innerText = `${r} ${r > 1 ? 'Hojas' : 'Hoja'}`;
+            if (currentImg) {
+                const grid = document.getElementById('gridOverlay');
+                grid.style.gridTemplateColumns = `repeat(${c}, 1fr)`;
+                grid.style.gridTemplateRows = `repeat(${r}, 1fr)`;
+                grid.innerHTML = Array(c * r).fill('<div class="grid-line"></div>').join('');
+            }
+        }
+
+        document.getElementById('cols').addEventListener('input', updateUI);
+        document.getElementById('rows').addEventListener('input', updateUI);
+
+        // Archivos
+        document.getElementById('imgInput').addEventListener('change', e => {
+            const reader = new FileReader();
+            reader.onload = ev => {
+                currentImg = new Image();
+                currentImg.onload = () => {
+                    document.getElementById('previewImg').src = ev.target.result;
+                    document.getElementById('uploadPrompt').classList.add('hidden');
+                    document.getElementById('previewWrapper').classList.remove('hidden');
+                    updateUI();
+                };
+                currentImg.src = ev.target.result;
+            };
+            reader.readAsDataURL(e.target.files[0]);
+        });
+
+        // PDF
+        document.getElementById('downloadBtn').addEventListener('click', () => {
+            if (!currentImg) return alert("Sube una imagen");
+            const cols = parseInt(document.getElementById('cols').value);
+            const rows = parseInt(document.getElementById('rows').value);
+            const format = document.getElementById('format').value;
+            const orient = document.getElementById('orient').value;
+
+            const pdf = new jsPDF({ orientation: orient, unit: 'mm', format: format });
+            const pW = pdf.internal.pageSize.getWidth();
+            const pH = pdf.internal.pageSize.getHeight();
+            const margin = 10;
+
+            for (let y = 0; y < rows; y++) {
+                for (let x = 0; x < cols; x++) {
+                    if (x > 0 || y > 0) pdf.addPage(format, orient);
+                    const canvas = document.createElement('canvas');
+                    canvas.width = currentImg.width / cols;
+                    canvas.height = currentImg.height / rows;
+                    canvas.getContext('2d').drawImage(currentImg, x * canvas.width, y * canvas.height, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
+                    pdf.addImage(canvas.toDataURL('image/jpeg', isPro ? 1.0 : 0.7), 'JPEG', margin, margin, pW - (margin*2), pH - (margin*2));
+                    if (!isPro) {
+                        pdf.setFontSize(8); pdf.setTextColor(180);
+                        pdf.text("Hecho en PosterMaster.pro", pW - margin, pH - 5, { align: 'right' });
+                    }
+                }
+            }
+            pdf.save("poster.pdf");
+        });
+
+        // PayPal
+        function openProModal() { document.getElementById('proModal').classList.remove('hidden'); }
+        function closeProModal() { document.getElementById('proModal').classList.add('hidden'); }
+
+        paypal.Buttons({
+            createOrder: (data, actions) => actions.order.create({ purchase_units: [{ amount: { value: '2.99' } }] }),
+            onApprove: (data, actions) => actions.order.capture().then(() => {
+                localStorage.setItem('pm_pro', 'true');
+                alert("¡Pago exitoso! Ahora eres PRO.");
+                location.reload();
+            })
+        }).render('#paypal-btn-container');
+    </script>
+</body>
+</html>
